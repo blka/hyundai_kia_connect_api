@@ -62,13 +62,17 @@ class TestCheckActionStatus:
         vehicle = _make_vehicle()
         token = _make_token()
 
-        with patch.object(api, "_get_pin_token", return_value=""):
-            result = api.check_action_status(token, vehicle, "tx-123")
+        result = api.check_action_status(token, vehicle, "tx-123")
 
         assert result == ORDER_STATUS.SUCCESS
         assert api.sessions.post.call_count == 1
         url = api.sessions.post.call_args[0][0]
         assert url == "https://mybluelink.ca/tods/api/rmtsts"
+        headers = api.sessions.post.call_args.kwargs["headers"]
+        assert headers["transactionId"] == "tx-123"
+        # The apps poll without pAuth: transactionId, vehicleId and
+        # accessToken only.
+        assert "pAuth" not in headers
 
     def test_pending(self):
         api = _make_api()
@@ -76,8 +80,7 @@ class TestCheckActionStatus:
         vehicle = _make_vehicle()
         token = _make_token()
 
-        with patch.object(api, "_get_pin_token", return_value=""):
-            result = api.check_action_status(token, vehicle, "tx-123")
+        result = api.check_action_status(token, vehicle, "tx-123")
 
         assert result == ORDER_STATUS.PENDING
 
@@ -89,8 +92,7 @@ class TestCheckActionStatus:
         vehicle = _make_vehicle()
         token = _make_token()
 
-        with patch.object(api, "_get_pin_token", return_value=""):
-            result = api.check_action_status(token, vehicle, "tx-123")
+        result = api.check_action_status(token, vehicle, "tx-123")
 
         assert result == ORDER_STATUS.FAILED
 
@@ -102,10 +104,7 @@ class TestCheckActionStatus:
         vehicle = _make_vehicle()
         token = _make_token()
 
-        with (
-            patch.object(api, "_get_pin_token", return_value=""),
-            pytest.raises(InvalidAPIResponseError),
-        ):
+        with pytest.raises(InvalidAPIResponseError):
             api.check_action_status(token, vehicle, "tx-123")
 
     def test_synchronous_poll_recurses_until_done(self):
@@ -117,10 +116,7 @@ class TestCheckActionStatus:
         vehicle = _make_vehicle()
         token = _make_token()
 
-        with (
-            patch.object(api, "_get_pin_token", return_value=""),
-            patch("hyundai_kia_connect_api.KiaUvoApiCA.time.sleep"),
-        ):
+        with patch("hyundai_kia_connect_api.KiaUvoApiCA.time.sleep"):
             result = api.check_action_status(
                 token, vehicle, "tx-123", synchronous=True, timeout=60
             )

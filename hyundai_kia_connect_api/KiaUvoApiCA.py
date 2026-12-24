@@ -1613,7 +1613,6 @@ class KiaUvoApiCA(ApiImpl):
         headers["accessToken"] = token.access_token
         headers["vehicleId"] = vehicle.id
         headers["transactionId"] = action_id
-        headers["pAuth"] = self._get_pin_token(token)
         # A status poll repeats harmlessly; commands below do not opt in.
         response = self.sessions.post(url, headers=headers, replay_safe=True)
         response = response.json()
