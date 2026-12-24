@@ -257,6 +257,46 @@ def test_ca_ev_climate_payload_by_generation(
     assert {"requests": sent_requests} == snapshot
 
 
+@pytest.mark.parametrize(
+    ("engine_type", "endpoint", "pin_fetched"),
+    [
+        (ENGINE_TYPES.ICE, "rmtstrt", False),
+        (ENGINE_TYPES.EV, "evc/rfon", True),
+    ],
+    ids=["engine_start", "climate_start"],
+)
+def test_ca_start_climate_pin_header_gate(
+    engine_type: Any,
+    endpoint: str,
+    pin_fetched: bool,
+    sent_requests: list[dict[str, Any]],
+) -> None:
+    api = VehicleManager.get_implementation_by_region_brand(
+        _key(REGIONS, REGION_CANADA), _key(BRANDS, BRAND_HYUNDAI), "en"
+    )
+    token = Token(
+        username="user",
+        password="password",
+        pin="1234",
+        access_token="Bearer access",
+        refresh_token="refresh",
+        device_id="0123456789abcdef0123456789abcdef",
+        valid_until=dt.datetime.now(dt.UTC) + dt.timedelta(hours=1),
+    )
+    vehicle = Vehicle(
+        id="VEHICLE-ID",
+        VIN="VIN0000000000000",
+        year=2022,
+        model="KONA" if engine_type == ENGINE_TYPES.ICE else "KONA EV",
+        engine_type=engine_type,
+    )
+    with patch.object(api, "_get_pin_token", return_value="") as pin_token:
+        COMMANDS["start_climate"](api, token, vehicle)
+
+    assert sent_requests[-1]["url"].endswith(endpoint)
+    assert pin_token.called is pin_fetched
+
+
 _CA_REJECTION = {
     "error": {"errorCode": "15109"},
     "responseHeader": {"responseCode": 1, "responseDesc": "Failure"},

@@ -1466,7 +1466,10 @@ class KiaUvoApiCA(ApiImpl):
         headers = self.API_HEADERS
         headers["accessToken"] = token.access_token
         headers["vehicleId"] = vehicle.id
-        headers["pAuth"] = self._get_pin_token(token)
+        # Engine start sends the pin in the body only; the apps attach pAuth
+        # to the climate start, not to rmtstrt.
+        if vehicle.engine_type == ENGINE_TYPES.EV:
+            headers["pAuth"] = self._get_pin_token(token)
 
         if options.climate is None:
             options.climate = True
